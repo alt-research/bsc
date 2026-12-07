@@ -351,3 +351,32 @@ func TestBinaryGenesisCommit(t *testing.T) {
 		t.Fatal("could not find node")
 	}
 }
+
+func TestLeanSphincsGenesisReconfiguration(t *testing.T) {
+	db := rawdb.NewMemoryDatabase()
+	tdb := triedb.NewDatabase(db, nil)
+	defer tdb.Close()
+	cfg := *params.ChapelChainConfig
+	cfg.ChainID = big.NewInt(7143317)
+	genesis := &Genesis{Config: &cfg, GasLimit: 40_000_000, Difficulty: big.NewInt(2), Timestamp: 100}
+	genesisBlock, err := genesis.Commit(db, tdb, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A node with already processed blocks must not silently adopt new genesis rules.
+	head := genesisBlock.Header()
+	head.Number = big.NewInt(1)
+	head.Time += 3
+	head.ParentHash = genesisBlock.Hash()
+	rawdb.WriteHeader(db, head)
+	rawdb.WriteHeadHeaderHash(db, head.Hash())
+	ts := uint64(0)
+	cfg.AltLayerLeanSphincsTime = &ts
+	_, _, conflict, err := SetupGenesisBlock(db, tdb, genesis)
+	if err != nil || conflict == nil || conflict.What != params.AltLayerLeanSphincsFork {
+		t.Fatalf("want genesis rewind, got conflict=%v err=%v", conflict, err)
+	}
+	if stored := rawdb.ReadChainConfig(db, genesisBlock.Hash()); stored.AltLayerLeanSphincsTime != nil {
+		t.Fatal("incompatible activation was written to the database")
+	}
+}

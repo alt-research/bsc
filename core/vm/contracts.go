@@ -560,7 +560,7 @@ func init() {
 	}
 }
 
-func activePrecompiledContracts(rules params.Rules) PrecompiledContracts {
+func basePrecompiledContracts(rules params.Rules) PrecompiledContracts {
 	switch {
 	// UBT (binary-tree devnet experiment) deliberately stays above Jenner:
 	// it already shadows every BSC fork's precompile set (see IsPasteur
@@ -617,13 +617,33 @@ func activePrecompiledContracts(rules params.Rules) PrecompiledContracts {
 	}
 }
 
+func activePrecompiledContracts(rules params.Rules) PrecompiledContracts {
+	if rules.IsAltLayerLeanSphincs {
+		return ActivePrecompiledContracts(rules)
+	}
+	return basePrecompiledContracts(rules)
+}
+
 // ActivePrecompiledContracts returns a copy of precompiled contracts enabled with the current configuration.
 func ActivePrecompiledContracts(rules params.Rules) PrecompiledContracts {
-	return maps.Clone(activePrecompiledContracts(rules))
+	contracts := maps.Clone(basePrecompiledContracts(rules))
+	if rules.IsAltLayerLeanSphincs {
+		contracts[leanSphincsAddress] = leanSphincsVerifier{}
+	}
+	return contracts
 }
 
 // ActivePrecompiles returns the precompile addresses enabled with the current configuration.
 func ActivePrecompiles(rules params.Rules) []common.Address {
+	addresses := basePrecompiledAddresses(rules)
+	if rules.IsAltLayerLeanSphincs {
+		// The fork address slices are shared with earlier blocks. Append into a fresh slice.
+		return append(addresses[:len(addresses):len(addresses)], leanSphincsAddress)
+	}
+	return addresses
+}
+
+func basePrecompiledAddresses(rules params.Rules) []common.Address {
 	switch {
 	case rules.IsJenner:
 		return PrecompiledAddressesJenner

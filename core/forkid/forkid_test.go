@@ -401,3 +401,27 @@ func TestTimeBasedForkInGenesis(t *testing.T) {
 		}
 	}
 }
+
+// A custom Parlia network must announce its optional timestamp once and hash it at activation.
+func TestLeanSphincsForkID(t *testing.T) {
+	const genesisTime, activation = uint64(1_000), uint64(2_000)
+	genesis := types.NewBlockWithHeader(&types.Header{Time: genesisTime})
+	cfg := params.ChainConfig{Parlia: &params.ParliaConfig{}}
+	first := NewID(&cfg, genesis, 1, activation-1)
+	forkTime := activation
+	cfg.AltLayerLeanSphincsTime = &forkTime
+	before := NewID(&cfg, genesis, 1, activation-1)
+	after := NewID(&cfg, genesis, 1, activation)
+	if before.Hash != first.Hash || before.Next != activation || after.Hash == first.Hash || after.Next != 0 {
+		t.Fatalf("disabled %+v, before %+v, after %+v", first, before, after)
+	}
+	cfg.Parlia = nil
+	if got := NewID(&cfg, genesis, 1, activation-1); got != first {
+		t.Fatalf("non-Parlia fork ID: got %+v want %+v", got, first)
+	}
+	cfg.Parlia = &params.ParliaConfig{}
+	forkTime = genesisTime
+	if got := NewID(&cfg, genesis, 1, genesisTime); got != first {
+		t.Fatalf("genesis-active timestamp should not be announced: got %+v want %+v", got, first)
+	}
+}
