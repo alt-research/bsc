@@ -14,3 +14,20 @@ The implementation imports the unchanged cryptographic package and official vect
 A smart account should bind chain ID, account, nonce, operation and verifier version in the digest and require success with a full 32-byte return word equal to one. This feature adds contract verification only; existing EOA authorization and the Parlia header/vote rules continue to apply.
 
 Run `go test ./crypto/leansphincs ./core ./core/vm ./params ./core/forkid -run 'TestVectors|LeanSphincs'` for the cryptography, EVM, activation and compatibility checks. The core package also replays the same two signed guard transactions as reth-bsc and checks their gas, return data, storage, state roots and receipt roots.
+
+
+## leanSPHINCS with 18-byte hashes
+
+Set `config.altLayerLeanSphincsV2Time` in a custom Parlia genesis. Align the schedule on all nodes before the activation. Existing post-genesis history cannot be reconfigured retroactively.
+
+The new verifier uses address `0x0000000000000000000000000000000000010003`.
+Input is exactly `public_key[36] || message[36] || signature[5646]`.
+A successful verification returns an ABI word of one. Invalid inputs return zero.
+The execution charge is 24,000 gas for this experimental template, including malformed inputs.
+The schedule is disabled when unspecified. The original verifier at `0x010001` retains
+its 32/32/7,740-byte interface and separate activation. Use a new key and signing
+implementation for the 18-byte hash profile. The new encoding is incompatible with the old one.
+
+The Go implementation follows [Geth #36137 at 69b0f1d1](https://github.com/ethereum/go-ethereum/tree/69b0f1d1b978c552c3a64a6609ad9ec75e36e00e/crypto/leansphincs).
+The Rust verifier follows [the same upstream reference at 164608f](https://github.com/ethereum/lean-sphincs/blob/164608fbb6652e77625b1d024ab85a8c738d808e/evm/sphincs.py).
+The gas and address are local template choices. Ethereum’s frame transaction ABI is separate.

@@ -453,7 +453,7 @@ func SetupGenesisBlockWithOverride(db ethdb.Database, triedb *triedb.Database, g
 	compatErr := storedCfg.CheckCompatible(newCfg, head.Number.Uint64(), head.Time)
 	// Zero is both a valid genesis activation and the legacy "no rewind" sentinel.
 	// Do not overwrite an already executed private chain's verifier schedule in that case.
-	if compatErr != nil && compatErr.What == params.AltLayerLeanSphincsFork && head.Number.Sign() != 0 {
+	if compatErr != nil && (compatErr.What == params.AltLayerLeanSphincsFork || compatErr.What == params.AltLayerLeanSphincsV2Fork) && head.Number.Sign() != 0 {
 		return newCfg, ghash, compatErr, nil
 	}
 	if compatErr != nil && ((head.Number.Uint64() != 0 && compatErr.RewindToBlock != 0) || (head.Time != 0 && compatErr.RewindToTime != 0)) {

@@ -736,7 +736,8 @@ type ChainConfig struct {
 	UBTTime        *uint64 `json:"ubtTime,omitempty"`        // UBT switch time (nil = no fork, 0 = already on UBT)
 
 	// Independent template feature. An omitted time leaves all existing BSC forks unchanged.
-	AltLayerLeanSphincsTime *uint64 `json:"altLayerLeanSphincsTime,omitempty"`
+	AltLayerLeanSphincsTime   *uint64 `json:"altLayerLeanSphincsTime,omitempty"`
+	AltLayerLeanSphincsV2Time *uint64 `json:"altLayerLeanSphincsV2Time,omitempty"`
 
 	// TerminalTotalDifficulty is the amount of total difficulty reached by
 	// the network that triggers the consensus upgrade.
@@ -1845,6 +1846,9 @@ func (c *ChainConfig) checkCompatible(newcfg *ChainConfig, headNumber *big.Int, 
 	if c.IsInBSC() && isForkTimestampIncompatible(c.AltLayerLeanSphincsTime, newcfg.AltLayerLeanSphincsTime, headTimestamp) {
 		return newTimestampCompatError(AltLayerLeanSphincsFork, c.AltLayerLeanSphincsTime, newcfg.AltLayerLeanSphincsTime)
 	}
+	if c.IsInBSC() && isForkTimestampIncompatible(c.AltLayerLeanSphincsV2Time, newcfg.AltLayerLeanSphincsV2Time, headTimestamp) {
+		return newTimestampCompatError(AltLayerLeanSphincsV2Fork, c.AltLayerLeanSphincsV2Time, newcfg.AltLayerLeanSphincsV2Time)
+	}
 	if isForkTimestampIncompatible(c.JennerTime, newcfg.JennerTime, headTimestamp) {
 		return newTimestampCompatError("Jenner fork timestamp", c.JennerTime, newcfg.JennerTime)
 	}
@@ -2151,6 +2155,9 @@ func (err *ConfigCompatError) Error() string {
 // AltLayerLeanSphincsFork identifies a configuration conflict for this optional Parlia fork.
 const AltLayerLeanSphincsFork = "AltLayer leanSPHINCS fork timestamp"
 
+// AltLayerLeanSphincsV2Fork identifies a new-profile schedule conflict.
+const AltLayerLeanSphincsV2Fork = "AltLayer leanSPHINCS v2 fork timestamp"
+
 // Rules wraps ChainConfig and is merely syntactic sugar or can be used for functions
 // that do not have or require information about the block.
 //
@@ -2158,6 +2165,7 @@ const AltLayerLeanSphincsFork = "AltLayer leanSPHINCS fork timestamp"
 // phases.
 type Rules struct {
 	IsAltLayerLeanSphincs                                   bool
+	IsAltLayerLeanSphincsV2                                 bool
 	IsHomestead, IsEIP150, IsEIP155, IsEIP158               bool
 	IsEIP2929, IsEIP4762                                    bool
 	IsByzantium, IsConstantinople, IsPetersburg, IsIstanbul bool
@@ -2229,6 +2237,7 @@ func (c *ChainConfig) Rules(num *big.Int, isMerge bool, timestamp uint64) Rules 
 		IsEIP4762: isUBT,
 		IsInBSC:   c.IsInBSC(),
 
-		IsAltLayerLeanSphincs: c.IsInBSC() && isTimestampForked(c.AltLayerLeanSphincsTime, timestamp),
+		IsAltLayerLeanSphincs:   c.IsInBSC() && isTimestampForked(c.AltLayerLeanSphincsTime, timestamp),
+		IsAltLayerLeanSphincsV2: c.IsInBSC() && isTimestampForked(c.AltLayerLeanSphincsV2Time, timestamp),
 	}
 }

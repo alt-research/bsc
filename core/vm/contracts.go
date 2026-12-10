@@ -618,7 +618,7 @@ func basePrecompiledContracts(rules params.Rules) PrecompiledContracts {
 }
 
 func activePrecompiledContracts(rules params.Rules) PrecompiledContracts {
-	if rules.IsAltLayerLeanSphincs {
+	if rules.IsAltLayerLeanSphincs || rules.IsAltLayerLeanSphincsV2 {
 		return ActivePrecompiledContracts(rules)
 	}
 	return basePrecompiledContracts(rules)
@@ -630,6 +630,9 @@ func ActivePrecompiledContracts(rules params.Rules) PrecompiledContracts {
 	if rules.IsAltLayerLeanSphincs {
 		contracts[leanSphincsAddress] = leanSphincsVerifier{}
 	}
+	if rules.IsAltLayerLeanSphincsV2 {
+		contracts[leanSphincsV2Address] = leanSphincsV2Verifier{}
+	}
 	return contracts
 }
 
@@ -638,7 +641,10 @@ func ActivePrecompiles(rules params.Rules) []common.Address {
 	addresses := basePrecompiledAddresses(rules)
 	if rules.IsAltLayerLeanSphincs {
 		// The fork address slices are shared with earlier blocks. Append into a fresh slice.
-		return append(addresses[:len(addresses):len(addresses)], leanSphincsAddress)
+		addresses = append(addresses[:len(addresses):len(addresses)], leanSphincsAddress)
+	}
+	if rules.IsAltLayerLeanSphincsV2 {
+		addresses = append(addresses[:len(addresses):len(addresses)], leanSphincsV2Address)
 	}
 	return addresses
 }

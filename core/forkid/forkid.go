@@ -277,7 +277,7 @@ func gatherForks(config *params.ChainConfig, genesis uint64) ([]uint64, []uint64
 	for i := 0; i < kind.NumField(); i++ {
 		// Fetch the next field and skip non-fork rules
 		field := kind.Field(i)
-		if field.Name == "AltLayerLeanSphincsTime" && !config.IsInBSC() {
+		if (field.Name == "AltLayerLeanSphincsTime" || field.Name == "AltLayerLeanSphincsV2Time") && !config.IsInBSC() {
 			continue // This optional schedule only affects Parlia execution.
 		}
 
